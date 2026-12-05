@@ -1,29 +1,25 @@
 import asyncio
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+import os
+from dotenv import load_dotenv
 from sqlalchemy.future import select
 
-# 📌 นำเข้า Base และ Model ของคุณ (ปรับพาธตามโปรเจกต์จริง)
-# ตัวอย่างเช่น: from app.core.database import Base 
-# หรือถ้ารวมอยู่ในโมเดล: from app.models.user import Base, User, UserRole
+# โหลดค่าจากไฟล์ .env ในเครื่อง
+load_dotenv()
 
-from app.core.database import Base  # หรือไฟล์ที่ประกาศ Base declarative
+# ดึง Base, engine และ AsyncSessionLocal มาจาก app.core.database โดยตรง
+from app.core.database import Base, engine, AsyncSessionLocal
 from app.core.security import get_password_hash
-
 from app.models.user import User, UserRole
 from app.models.provider import Provider
 from app.models.machinery import Machinery
 
-DATABASE_URL = "sqlite+aiosqlite:///./test.db"  # ใช้ชื่อไฟล์ db ตามที่โปรเจกต์คุณเรียกใช้
-engine = create_async_engine(DATABASE_URL, echo=True)
-AsyncSessionLocal = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
-
 async def init_db_and_seed():
-    # 📌 1. สร้างตารางทั้งหมดในฐานข้อมูลก่อน (ถ้ายังไม่มี)
+    # 1. สร้างตารางทั้งหมดในฐานข้อมูลก่อน (ถ้ายังไม่มี)
     async with engine.begin() as conn:
         print("🔨 กำลังสร้างตารางในฐานข้อมูล...")
         await conn.run_sync(Base.metadata.create_all)
     
-    # 📌 2. ดำเนินการเพิ่ม/อัปเดตบัญชี Admin
+    # 2. ดำเนินการเพิ่ม/อัปเดตบัญชี Admin
     async with AsyncSessionLocal() as db:
         admin_email = "admin@machinery.com"
         new_password = "admin123"
