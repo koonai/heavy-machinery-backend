@@ -1,23 +1,19 @@
+import os
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, declarative_base
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker
 
-# ใช้ SQLite สำหรับการทดสอบ (ไฟล์ test.db จะถูกสร้างในโฟลเดอร์ backend)
-SQLALCHEMY_DATABASE_URL = "sqlite:///./test.db" 
+# ดึง URL จาก Render ถ้าไม่มีให้ใช้ test.db ในเครื่อง
+SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./test.db")
 
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False} # เฉพาะ SQLite
-)
+# แก้ไข Prefix กรณีบางระบบให้มาเป็น postgres:// ให้เป็น postgresql://
+if SQLALCHEMY_DATABASE_URL.startswith("postgres://"):
+    SQLALCHEMY_DATABASE_URL = SQLALCHEMY_DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
+# ตั้งค่า connect_args เฉพาะตอนใช้ SQLite เท่านั้น
+connect_args = {"check_same_thread": False} if SQLALCHEMY_DATABASE_URL.startswith("sqlite") else {}
+
+engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args=connect_args)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-# 👇 ประกาศ Base ตรงนี้เพื่อให้ไฟล์อื่นเรียกใช้งานได้
 Base = declarative_base()
-
-# ฟังก์ชัน get_db สำหรับ Dependency Injection
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
