@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey
 from app.core.database import Base
 
@@ -14,4 +14,4 @@ class IncidentReport(Base):
     description = Column(Text, nullable=False)
     location = Column(String(255), nullable=True)
     status = Column(String(50), default="pending")       # pending, in_progress, resolved
-    created_at = Column(DateTime, default=DateTime(timezone=True))
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))

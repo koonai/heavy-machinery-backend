@@ -21,7 +21,7 @@ class Machinery(Base):
     daily_rate = Column(Float, default=0.0)               # อัตราค่าเช่ารายวัน
     status = Column(Enum(MachineryStatus), default=MachineryStatus.AVAILABLE, nullable=False)
     description = Column(String(255), nullable=True)      # รายละเอียดเพิ่มเติม / สเปค
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     # เชื่อมโยงกับบริษัทผู้ให้บริการ (Provider)
     provider_id = Column(Integer, ForeignKey("providers.id"), nullable=False)
