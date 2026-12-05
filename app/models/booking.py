@@ -1,7 +1,6 @@
-from datetime import datetime
-from time import timezone
+from datetime import datetime, timezone
 
-from sqlalchemy import Column, Integer, String, Float, Text, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, Text, DateTime, ForeignKey, func
 from app.core.database import Base
 
 class Booking(Base):
@@ -21,4 +20,4 @@ class Booking(Base):
 
     # สถานะ: pending (รออนุมัติ), assigned (อนุมัติและจ่ายงานแล้ว), in_progress (กำลังทำงาน), completed (เสร็จสิ้น), cancelled (ยกเลิก)
     status = Column(String(50), default="pending")
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
