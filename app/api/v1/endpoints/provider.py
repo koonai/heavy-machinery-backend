@@ -200,7 +200,9 @@ def get_provider_bookings(
             "notes": r.Booking.notes,
             "total_price": r.Booking.total_price,
             "status": r.Booking.status,
-            "created_at": r.Booking.created_at.isoformat(),
+            # เปลี่ยนจาก r.Booking.created_at.isoformat() เป็นแบบนี้ครับ:
+            "created_at": r.Booking.created_at.isoformat() if r.Booking.created_at else None,
+
         }
         for r in results
     ]
