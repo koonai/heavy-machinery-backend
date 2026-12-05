@@ -8,9 +8,6 @@ from sqlalchemy import text
 from app.core.database import engine, Base
 from app.services.email_service import send_reset_password_email
 
-# นำเข้า Models เพื่อให้ create_all สร้างตารางครบทุกตัว
-from app.models.booking import Booking
-
 # นำเข้า Router ของระบบทั้งหมด
 from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.provider import router as provider_router
@@ -19,6 +16,13 @@ from app.api.v1.endpoints.driver import router as driver_router
 from app.api.v1.endpoints.customer import router as customer_router
 from app.api.v1.endpoints.admin import router as admin_router
 
+# นำเข้า Models ทั้งหมด เพื่อให้ Base.metadata.create_all สร้างตารางครบทุกตารางใน Neon
+from app.models import user, provider, machinery, booking
+import pkgutil, importlib, app.models
+
+# บรรทัดนี้จะช่วยโหลดไฟล์โมเดลทุกไฟล์ในโฟลเดอร์ app/models/ ให้อัตโนมัติ ไม่ตกหล่นแม้แต่ตารางเดียว!
+for _, module_name, _ in pkgutil.iter_modules(app.models.__path__):
+    importlib.import_module(f"app.models.{module_name}")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
