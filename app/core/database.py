@@ -1,32 +1,52 @@
 import os
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, declarative_base
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
-from sqlalchemy.orm import declarative_base
 
-# ดึง URL จาก Environment Variable (ถ้าไม่มีให้ใช้ SQLite ในเครื่อง)
-RAW_DB_URL = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./test.db")
+RAW_DB_URL = os.getenv("DATABASE_URL", "sqlite:///./test.db")
 
-connect_args = {}
-
+# 1. เตรียม URL สำหรับ Sync Engine (ใช้กับ db.query() ใน API เดิมทั้งหมด)
 if RAW_DB_URL.startswith("postgres://") or RAW_DB_URL.startswith("postgresql://"):
-    # แปลงเป็น postgresql+asyncpg:// สำหรับ Async SQLAlchemy
-    clean_url = RAW_DB_URL.replace("postgres://", "postgresql+asyncpg://", 1)
-    clean_url = clean_url.replace("postgresql://", "postgresql+asyncpg://", 1)
-    
-    # ตัด query parameters ท้ายลิงก์ (เช่น ?sslmode=require) ออกแล้วใช้ ssl="require" แทน
-    if "?" in clean_url:
-        clean_url = clean_url.split("?")[0]
-    connect_args = {"ssl": "require", "statement_cache_size": 0}
-    DATABASE_URL = clean_url
+    SYNC_DB_URL = RAW_DB_URL.replace("postgres://", "postgresql://", 1)
+    if "+asyncpg" in SYNC_DB_URL:
+        SYNC_DB_URL = SYNC_DB_URL.replace("+asyncpg", "")
+    # เติม sslmode=require หากยังไม่มี
+    if "sslmode=" not in SYNC_DB_URL:
+        SYNC_DB_URL += "?sslmode=require" if "?" not in SYNC_DB_URL else "&sslmode=require"
+    sync_connect_args = {}
 else:
-    DATABASE_URL = RAW_DB_URL
-    if DATABASE_URL.startswith("sqlite"):
-        connect_args = {"check_same_thread": False}
+    SYNC_DB_URL = RAW_DB_URL.replace("+aiosqlite", "")
+    sync_connect_args = {"check_same_thread": False}
 
-engine = create_async_engine(DATABASE_URL, connect_args=connect_args, echo=False)
+# 2. เตรียม URL สำหรับ Async Engine (ใช้กับ lifespan และ seed_admin.py)
+if RAW_DB_URL.startswith("postgres://") or RAW_DB_URL.startswith("postgresql://"):
+    ASYNC_DB_URL = RAW_DB_URL.replace("postgres://", "postgresql+asyncpg://", 1)
+    ASYNC_DB_URL = ASYNC_DB_URL.replace("postgresql://", "postgresql+asyncpg://", 1)
+    if "?" in ASYNC_DB_URL:
+        ASYNC_DB_URL = ASYNC_DB_URL.split("?")[0]
+    async_connect_args = {"ssl": "require", "statement_cache_size": 0}
+else:
+    ASYNC_DB_URL = RAW_DB_URL if "+aiosqlite" in RAW_DB_URL else RAW_DB_URL.replace("sqlite://", "sqlite+aiosqlite://", 1)
+    async_connect_args = {"check_same_thread": False}
+
+# สร้างทั้ง Sync และ Async Engine
+sync_engine = create_engine(SYNC_DB_URL, connect_args=sync_connect_args, pool_pre_ping=True)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=sync_engine)
+
+engine = create_async_engine(ASYNC_DB_URL, connect_args=async_connect_args, echo=False)
 AsyncSessionLocal = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
 
 Base = declarative_base()
 
-async def get_db():
+# get_db() ส่ง Session แบบ Sync ให้ Router เดิม (รองรับ db.query() ทั้งระบบ)
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+# เผื่อไฟล์ไหนเรียกใช้ get_async_db()
+async def get_async_db():
     async with AsyncSessionLocal() as session:
         yield session
