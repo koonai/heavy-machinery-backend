@@ -5,11 +5,12 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, Asyn
 
 RAW_DB_URL = os.getenv("DATABASE_URL", "sqlite:///./test.db")
 
-# 1. เตรียม URL สำหรับ Sync Engine (ใช้กับ db.query() ใน API เดิมทั้งหมด)
+# 1. เตรียม URL สำหรับ Sync Engine (ใช้ psycopg3 รองรับ Python 3.14)
 if RAW_DB_URL.startswith("postgres://") or RAW_DB_URL.startswith("postgresql://"):
-    SYNC_DB_URL = RAW_DB_URL.replace("postgres://", "postgresql://", 1)
+    SYNC_DB_URL = RAW_DB_URL.replace("postgres://", "postgresql+psycopg://", 1)
+    SYNC_DB_URL = SYNC_DB_URL.replace("postgresql://", "postgresql+psycopg://", 1)
     if "+asyncpg" in SYNC_DB_URL:
-        SYNC_DB_URL = SYNC_DB_URL.replace("+asyncpg", "")
+        SYNC_DB_URL = SYNC_DB_URL.replace("+asyncpg", "+psycopg")
     # เติม sslmode=require หากยังไม่มี
     if "sslmode=" not in SYNC_DB_URL:
         SYNC_DB_URL += "?sslmode=require" if "?" not in SYNC_DB_URL else "&sslmode=require"
@@ -17,6 +18,7 @@ if RAW_DB_URL.startswith("postgres://") or RAW_DB_URL.startswith("postgresql://"
 else:
     SYNC_DB_URL = RAW_DB_URL.replace("+aiosqlite", "")
     sync_connect_args = {"check_same_thread": False}
+
 
 # 2. เตรียม URL สำหรับ Async Engine (ใช้กับ lifespan และ seed_admin.py)
 if RAW_DB_URL.startswith("postgres://") or RAW_DB_URL.startswith("postgresql://"):
