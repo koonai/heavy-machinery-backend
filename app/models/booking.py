@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from sqlalchemy import Column, Integer, String, Float, Text, DateTime, ForeignKey
 from app.core.database import Base
 
@@ -19,4 +20,4 @@ class Booking(Base):
 
     # สถานะ: pending (รออนุมัติ), assigned (อนุมัติและจ่ายงานแล้ว), in_progress (กำลังทำงาน), completed (เสร็จสิ้น), cancelled (ยกเลิก)
     status = Column(String(50), default="pending")
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=DateTime(timezone=True))

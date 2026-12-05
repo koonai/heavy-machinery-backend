@@ -14,4 +14,4 @@ class IncidentReport(Base):
     description = Column(Text, nullable=False)
     location = Column(String(255), nullable=True)
     status = Column(String(50), default="pending")       # pending, in_progress, resolved
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=DateTime(timezone=True))

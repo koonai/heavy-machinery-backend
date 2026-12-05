@@ -15,7 +15,7 @@ if RAW_DB_URL.startswith("postgres://") or RAW_DB_URL.startswith("postgresql://"
     # ตัด query parameters ท้ายลิงก์ (เช่น ?sslmode=require) ออกแล้วใช้ ssl="require" แทน
     if "?" in clean_url:
         clean_url = clean_url.split("?")[0]
-    connect_args = {"ssl": "require"}
+    connect_args = {"ssl": "require", "statement_cache_size": 0}
     DATABASE_URL = clean_url
 else:
     DATABASE_URL = RAW_DB_URL

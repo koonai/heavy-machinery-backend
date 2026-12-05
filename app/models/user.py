@@ -27,13 +27,13 @@ class User(Base):
     
     role = Column(Enum(UserRole), nullable=False, default=UserRole.CUSTOMER)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     is_available = Column(Boolean, default=True)
     
     # เพิ่มในคลาส User
     last_lat = Column(Float, nullable=True)
     last_lng = Column(Float, nullable=True)
-    last_location_updated = Column(DateTime, nullable=True)
+    last_location_updated = Column(DateTime(timezone=True), nullable=True)
 
     line_user_id = Column(String, nullable=True)
 

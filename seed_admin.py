@@ -2,6 +2,7 @@ import asyncio
 import os
 from dotenv import load_dotenv
 from sqlalchemy.future import select
+from sqlalchemy import text 
 
 # โหลดค่าจากไฟล์ .env ในเครื่อง
 load_dotenv()
@@ -14,9 +15,11 @@ from app.models.provider import Provider
 from app.models.machinery import Machinery
 
 async def init_db_and_seed():
-    # 1. สร้างตารางทั้งหมดในฐานข้อมูลก่อน (ถ้ายังไม่มี)
     async with engine.begin() as conn:
-        print("🔨 กำลังสร้างตารางในฐานข้อมูล...")
+        print("🧹 กำลังล้างตารางเก่าทั้งหมด...")
+        #await conn.execute(text("DROP SCHEMA public CASCADE;"))
+        #await conn.execute(text("CREATE SCHEMA public;"))
+        print("🔨 กำลังสร้างตารางใหม่...")
         await conn.run_sync(Base.metadata.create_all)
     
     # 2. ดำเนินการเพิ่ม/อัปเดตบัญชี Admin
