@@ -118,3 +118,41 @@ def get_my_bookings(
         }
         for b, m, company_name in records
     ]
+
+# 4. ลูกค้ากดยกเลิกคำขอจอง (ยกเลิกได้เฉพาะรายการที่ยังรออนุมัติ)
+@router.patch("/bookings/{booking_id}/cancel")
+def cancel_my_booking(
+    booking_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if current_user.role != UserRole.CUSTOMER:
+        raise HTTPException(status_code=403, detail="เฉพาะบัญชีลูกค้าเท่านั้น")
+
+    booking = (
+        db.query(Booking)
+        .filter(
+            Booking.id == booking_id,
+            Booking.customer_id == current_user.id
+        )
+        .first()
+    )
+    if not booking:
+        raise HTTPException(status_code=404, detail="ไม่พบรายการจองนี้")
+
+    current_status = str(booking.status or "").lower().strip()
+    if current_status not in ["pending", "รออนุมัติ", "รอผู้ให้บริการอนุมัติ"]:
+        raise HTTPException(
+            status_code=400,
+            detail="ไม่สามารถยกเลิกได้ เนื่องจากผู้ให้บริการอนุมัติหรือดำเนินการแล้ว"
+        )
+
+    booking.status = "cancelled"
+    db.commit()
+    db.refresh(booking)
+
+    return {
+        "status": "success",
+        "message": "ยกเลิกรายการจองเรียบร้อยแล้ว",
+        "booking_id": booking.id
+    }

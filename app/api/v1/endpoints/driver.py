@@ -182,11 +182,14 @@ def get_my_driver_dashboard(
     }
 
 # 1. ดึงรายการงานทั้งหมดที่ได้รับมอบหมายของ Driver คนนี้
+# 1. ดึงรายการงานทั้งหมดที่ได้รับมอบหมายของ Driver คนนี้
 @router.get("/me/jobs")
 def get_my_driver_jobs(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    from app.models.machinery import Machinery  # ป้องกัน import error
+
     driver = _get_current_driver(current_user)
     jobs = db.query(Booking).filter(
         Booking.driver_id == driver.id
@@ -194,18 +197,22 @@ def get_my_driver_jobs(
 
     results = []
     for job in jobs:
+        machinery = db.query(Machinery).filter(Machinery.id == job.machinery_id).first()
+        customer = db.query(User).filter(User.id == job.customer_id).first()
+        start_val = getattr(job, "start_date", None)
+
         results.append({
             "id": job.id,
-            "machinery_name": job.machinery.name if getattr(job, "machinery", None) else f"เครื่องจักร #{job.machinery_id}",
-            "customer_name": job.customer.full_name if getattr(job, "customer", None) else "ลูกค้า",
-            "customer_phone": job.customer.phone if getattr(job, "customer", None) else "-",
-            "start_date": getattr(job, "start_date", "-"),
-            "duration": getattr(job, "duration", 1),
-            "rental_type": getattr(job, "rental_type", "daily"),
-            "site_location": getattr(job, "site_location", "-"),
-            "notes": getattr(job, "notes", "-"),
-            "total_price": getattr(job, "total_price", getattr(job, "estimated_price", 0)),
-            "status": job.status,
+            "machinery_name": machinery.name if machinery else f"เครื่องจักร #{job.machinery_id}",
+            "customer_name": customer.full_name if customer else "ลูกค้า",
+            "customer_phone": customer.phone if customer else "-",
+            "start_date": str(start_val) if start_val else "-",
+            "duration": getattr(job, "duration", 1) or 1,
+            "rental_type": getattr(job, "rental_type", "daily") or "daily",
+            "site_location": getattr(job, "site_location", None) or getattr(job, "location", "-"),
+            "notes": getattr(job, "notes", "-") or "-",
+            "total_price": getattr(job, "total_price", None) or getattr(job, "estimated_price", 0) or 0,
+            "status": str(job.status) if job.status else "",
         })
     return results
 
