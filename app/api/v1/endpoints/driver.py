@@ -182,13 +182,12 @@ def get_my_driver_dashboard(
     }
 
 # 1. ดึงรายการงานทั้งหมดที่ได้รับมอบหมายของ Driver คนนี้
-# 1. ดึงรายการงานทั้งหมดที่ได้รับมอบหมายของ Driver คนนี้
 @router.get("/me/jobs")
 def get_my_driver_jobs(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    from app.models.machinery import Machinery  # ป้องกัน import error
+    from app.models.machinery import Machinery
 
     driver = _get_current_driver(current_user)
     jobs = db.query(Booking).filter(
@@ -207,14 +206,15 @@ def get_my_driver_jobs(
             "customer_name": customer.full_name if customer else "ลูกค้า",
             "customer_phone": customer.phone if customer else "-",
             "start_date": str(start_val) if start_val else "-",
-            "duration": getattr(job, "duration", 1) or 1,
+            "duration": getattr(job, "duration_days", None) or getattr(job, "duration", 1) or 1,
             "rental_type": getattr(job, "rental_type", "daily") or "daily",
-            "site_location": getattr(job, "site_location", None) or getattr(job, "location", "-"),
+            "site_location": getattr(job, "location", None) or getattr(job, "site_location", "-") or "-",
             "notes": getattr(job, "notes", "-") or "-",
             "total_price": getattr(job, "total_price", None) or getattr(job, "estimated_price", 0) or 0,
             "status": str(job.status) if job.status else "",
         })
     return results
+
 
 # 2. อัปเดตสถานะงาน (เช่น กดเริ่มปฏิบัติงาน -> in_progress หรือ ส่งงานเสร็จสิ้น -> completed)
 @router.put("/me/jobs/{job_id}/status")
