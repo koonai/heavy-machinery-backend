@@ -158,16 +158,16 @@ def get_my_driver_dashboard(
     driver = _get_current_driver(current_user)
     provider = db.query(Provider).filter(Provider.id == driver.provider_id).first()
 
-    # 1. นับงานที่ได้รับมอบหมายและกำลังปฏิบัติงาน (รองรับทั้งตัวพิมพ์เล็ก/ใหญ่)
+    # 1. นับงานที่ได้รับมอบหมายและกำลังปฏิบัติงาน (รองรับทั้งภาษาอังกฤษและภาษาไทย)
     active_jobs = db.query(Booking).filter(
         Booking.driver_id == driver.id,
-        func.lower(Booking.status).in_(["assigned", "in_progress"])
+        func.lower(Booking.status).in_(["assigned", "in_progress", "มอบหมายงาน", "กำลังปฏิบัติงาน"])
     ).all()
 
     # 2. นับงานที่ปฏิบัติเสร็จสิ้นแล้ว
     completed_jobs_count = db.query(Booking).filter(
         Booking.driver_id == driver.id,
-        func.lower(Booking.status) == "completed"
+        func.lower(Booking.status).in_(["completed", "เสร็จสิ้น"])
     ).count()
 
     return {

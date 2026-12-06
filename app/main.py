@@ -18,6 +18,7 @@ from app.api.v1.endpoints.admin import router as admin_router
 
 # นำเข้า Models ทั้งหมด เพื่อให้ Base.metadata.create_all สร้างตารางครบทุกตารางใน Neon
 from app.models import user, provider, machinery, booking, incident
+
 import pkgutil, importlib, app.models
 
 # บรรทัดนี้จะช่วยโหลดไฟล์โมเดลทุกไฟล์ในโฟลเดอร์ app/models/ ให้อัตโนมัติ ไม่ตกหล่นแม้แต่ตารางเดียว!
